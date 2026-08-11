@@ -140,9 +140,9 @@ const ConsentModal = ({
         >
           Decline & Return Home
         </Button>
-        <Button 
-          variant="default" 
-          disabled={isProcessing}
+        <Button
+          variant="default"
+          disabled={isProcessing || !isChecked}
           onClick={handleAccept}
           className="w-full sm:w-auto text-base"
         >

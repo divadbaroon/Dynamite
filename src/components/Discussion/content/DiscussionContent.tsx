@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { createClient } from "@/utils/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -30,6 +31,8 @@ export function DiscussionContent({ discussionId }: DiscussionContentProps) {
   const [discussionData, setDiscussionData] = useState<Discussion | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [studentsReady, setStudentsReady] = useState(0)
+  const [groupsFormed, setGroupsFormed] = useState(0)
 
   useEffect(() => {
     const loadDiscussionData = async () => {
@@ -48,6 +51,50 @@ export function DiscussionContent({ discussionId }: DiscussionContentProps) {
     }
 
     loadDiscussionData()
+  }, [discussionId])
+
+  // `sessions.participant_count`/`group_count` are only ever written once,
+  // as 0, at creation (createDiscussion) - nothing updates them as students
+  // actually join, so the Launch tab always showed 0/0 regardless of real
+  // activity. `groups.users_list` (populated by joinOrCreateGroup as each
+  // student joins) is the real source of truth: one row per formed group,
+  // each holding the ids of students who've joined it and are waiting in
+  // the lobby for launch.
+  useEffect(() => {
+    if (!discussionId) return
+    const supabase = createClient()
+
+    const loadGroupCounts = async () => {
+      const { data, error } = await supabase
+        .from('groups')
+        .select('users_list')
+        .eq('session_id', discussionId)
+      if (error || !data) return
+      setGroupsFormed(data.length)
+      setStudentsReady(data.reduce((sum, g) => sum + (g.users_list?.length ?? 0), 0))
+    }
+
+    loadGroupCounts()
+
+    const channel = supabase
+      .channel(`launch-groups-${discussionId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'groups', filter: `session_id=eq.${discussionId}` },
+        () => loadGroupCounts()
+      )
+      .subscribe()
+
+    // Fallback poll - realtime postgres_changes events for this exact table
+    // have been unreliable elsewhere in this project (silent drops with no
+    // CHANNEL_ERROR), so this guarantees the counts can't get permanently
+    // stuck even if a realtime event is missed.
+    const pollInterval = setInterval(loadGroupCounts, 10000)
+
+    return () => {
+      clearInterval(pollInterval)
+      supabase.removeChannel(channel)
+    }
   }, [discussionId])
 
   async function generateInviteLink() {
@@ -281,7 +328,7 @@ export function DiscussionContent({ discussionId }: DiscussionContentProps) {
                       <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold">{discussionData.participant_count}</div>
+                      <div className="text-2xl font-bold">{studentsReady}</div>
                       <p className="text-xs text-muted-foreground">waiting in lobby</p>
                     </CardContent>
                   </Card>
@@ -291,7 +338,7 @@ export function DiscussionContent({ discussionId }: DiscussionContentProps) {
                       <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold">{discussionData.group_count}</div>
+                      <div className="text-2xl font-bold">{groupsFormed}</div>
                       <p className="text-xs text-muted-foreground">ready for discussion</p>
                     </CardContent>
                   </Card>

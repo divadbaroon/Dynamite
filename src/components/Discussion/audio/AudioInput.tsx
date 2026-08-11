@@ -345,6 +345,7 @@ const AudioInput: React.FC<AudioInputProps> = ({
 
   return (
     <Button
+      type="button"
       onClick={handleMicClick}
       variant={connectionState === SOCKET_STATES.open ? "destructive" : "secondary"}
       size="icon"

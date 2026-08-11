@@ -4,10 +4,15 @@ import React, { useState, useEffect } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { Mic } from 'lucide-react';
+
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
 
 import WaitingRoomGuide from '@/components/Discussion/waiting-room/WaitingRoomDisucussionGuide'
+import AudioCheckDialog from '@/components/Discussion/audio/AudioCheckDialog'
+import { InfoTooltip } from '@/components/ui/info-tooltip'
 
 import { getDiscussionById } from "@/lib/actions/discussion";
 import { useDiscussionStatus } from '@/lib/hooks/useDiscussionStatus';
@@ -21,6 +26,7 @@ export default function WaitingRoomClient({ discussionId, groupId }: WaitingRoom
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isAudioCheckOpen, setIsAudioCheckOpen] = useState(false);
   const router = useRouter();
 
   const handleDiscussionStart = async () => {
@@ -98,13 +104,22 @@ export default function WaitingRoomClient({ discussionId, groupId }: WaitingRoom
     <div className="h-[77vh] w-full flex flex-col">
       <div className="p-4">
         <Card className="w-full">
-          <CardHeader>
+          <CardHeader className="flex flex-col items-center gap-3">
             <CardDescription className="text-center text-lg">
               The instructor will start the discussion soon. Please review the Discussion Guide below.
             </CardDescription>
+            <div className="flex items-center gap-1.5">
+              <Button variant="outline" size="sm" onClick={() => setIsAudioCheckOpen(true)}>
+                <Mic className="mr-2 h-4 w-4" />
+                Check my audio
+              </Button>
+              <InfoTooltip text="Record a few seconds and play it back to check for background noise, room echo, or audio bleeding in from another call (e.g. Zoom) before the discussion starts." />
+            </div>
           </CardHeader>
         </Card>
       </div>
+
+      <AudioCheckDialog open={isAudioCheckOpen} onOpenChange={setIsAudioCheckOpen} />
 
       <div className="flex flex-1">
         <div className="flex-1 p-4 overflow-hidden">

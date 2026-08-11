@@ -92,9 +92,46 @@ export function useGroupMessages(
 
     fetchMessages()
 
+    // Fallback reconciliation poll: postgres_changes events have been
+    // observed (in this same project's appannot dashboard) to silently stop
+    // arriving with no CHANNEL_ERROR ever firing - the subscription looks
+    // healthy the whole time. This is specifically reported as "the first
+    // message spoken right after joining doesn't show up until refresh",
+    // which fits: a message inserted moments after a fresh (often
+    // anonymous) sign-in, before the realtime connection's auth context has
+    // fully settled, is exactly the kind of event this drops. Refetching
+    // the (small, per-group) message list periodically guarantees anything
+    // missed - a dropped INSERT, or an audio_url UPDATE landing after the
+    // pitch-shifted upload finishes - gets picked up regardless of root
+    // cause.
+    const reconcile = async () => {
+      if (!isMounted) return
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('group_id', groupId)
+        .order('created_at', { ascending: true })
+      if (error || !data || !isMounted) return
+      setMessages((current) => {
+        if (current.length !== data.length) {
+          scrollToBottom()
+          return data as Message[]
+        }
+        const changed = (data as Message[]).some((row, i) => {
+          const existing = current[i]
+          return !existing || existing.id !== row.id || existing.audio_url !== row.audio_url || existing.content !== row.content
+        })
+        if (!changed) return current
+        scrollToBottom()
+        return data as Message[]
+      })
+    }
+    const pollInterval = setInterval(reconcile, 8000)
+
     return () => {
       console.log('Cleaning up subscription:', channelName)
       isMounted = false
+      clearInterval(pollInterval)
       supabase.removeChannel(channel)
     }
   }, [groupId, user]) // Removed scrollAreaRef from dependencies

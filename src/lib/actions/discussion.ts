@@ -299,13 +299,21 @@ export async function updateMessageWithAudioUrl(
 export async function updateHasLaunched(discussionId: string) {
   try {
     const supabase = await createClient();
-    
+
+    // Only set has_launched the first time - every client that transitions
+    // into the discussion (each late joiner, or a waiting-room reload after
+    // start) calls this, and an unconditional write here would push the
+    // shared session clock forward every time, resetting the countdown for
+    // the whole class. The `.is('has_launched', null)` guard makes this a
+    // single-writer-wins update at the database level so only the first
+    // caller's timestamp sticks, race-safe against near-simultaneous joins.
     const { error } = await supabase
       .from('sessions')
       .update({
         has_launched: new Date().toISOString()
       })
-      .eq('id', discussionId);
+      .eq('id', discussionId)
+      .is('has_launched', null);
 
     return { error };
   } catch (error) {

@@ -19,12 +19,14 @@ export async function submitAnswers(discussionId: string, groupId: string, userI
       throw new Error(`Error fetching shared answers: ${fetchError.message}`)
     }
 
-    if (!latestSharedAnswers?.answers) {
-      throw new Error('No shared answers found')
-    }
+    // A group that never generated any shared answers (e.g. a short or quiet
+    // discussion) has no shared_answers row at all - that's a valid, submittable
+    // empty state, not an error. Failing here used to strand students behind
+    // the time's-up review dialog with no way to actually finish.
+    const answersToSubmit = latestSharedAnswers?.answers ?? {}
 
     // Filter out deleted items
-    const filteredAnswers = Object.entries(latestSharedAnswers.answers).reduce((acc, [key, points]) => {
+    const filteredAnswers = Object.entries(answersToSubmit).reduce((acc, [key, points]) => {
       const filteredPoints = (points as BulletPoint[]).filter(point => !point.isDeleted)
       if (filteredPoints.length > 0) {
         acc[key] = filteredPoints

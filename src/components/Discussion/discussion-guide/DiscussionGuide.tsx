@@ -17,10 +17,11 @@ import { useAnswerManagement } from "@/lib/hooks/useAnswerManagement"
 import { useReviewDialog } from "@/lib/hooks/useReviewDialog"
 import { DiscussionGuideProps } from "@/types"
 
-const DiscussionGuide: FC<DiscussionGuideProps> = ({ 
-  discussion, 
-  mode, 
+const DiscussionGuide: FC<DiscussionGuideProps> = ({
+  discussion,
+  mode,
   groupId,
+  userId,
   sharedAnswers,
   currentPointIndex,
   isRunning,
@@ -119,8 +120,8 @@ const DiscussionGuide: FC<DiscussionGuideProps> = ({
     handleTimeUp
   ]);
 
-  const reviewDialogProps = useMemo(() => 
-    discussion?.author ? {
+  const reviewDialogProps = useMemo(() =>
+    discussion && userId ? {
       isOpen: isReviewOpen,
       setIsOpen: setIsReviewOpen,
       isTimeUp,
@@ -134,10 +135,18 @@ const DiscussionGuide: FC<DiscussionGuideProps> = ({
       handleDelete,
       handleUndo,
       groupId,
-      userId: discussion.author
+      // The actual current participant submitting answers, not
+      // discussion.author (the instructor who created the session) - using
+      // the instructor's id here made every real student's submission fail
+      // RLS ("new row violates row-level security policy for table
+      // answers"), since the answers table's INSERT policy checks
+      // auth.uid() = user_id against whoever is actually authenticated and
+      // submitting, not the session's creator.
+      userId
     } : null
   , [
     discussion,
+    userId,
     isReviewOpen,
     setIsReviewOpen,
     isTimeUp,

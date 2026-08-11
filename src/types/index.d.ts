@@ -112,8 +112,9 @@ export interface ChatWindowProps {
   isTimeUp: boolean;
   messages: Message[];
   loading: boolean;
+  isChannelReady?: boolean;
   scrollAreaRef: React.RefObject<HTMLDivElement>;
-  currentPointIndex: number 
+  currentPointIndex: number
   user: User | null;
 }
 
@@ -121,6 +122,7 @@ export interface DiscussionGuideProps {
   discussion: Discussion | null
   mode: 'discussion' | 'waiting-room'
   groupId: string
+  userId?: string
   sharedAnswers: SharedAnswers
   currentPointIndex: number
   isRunning: boolean

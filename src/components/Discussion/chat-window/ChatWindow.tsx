@@ -6,6 +6,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
+import { InfoTooltip } from "@/components/ui/info-tooltip"
 import ConsentModal from '@/components/Discussion/consent/ConsentModal'
 
 import AudioInput from '@/components/Discussion/audio/AudioInput'
@@ -32,12 +33,13 @@ const DeepgramInitializer: React.FC<{ children: React.ReactNode }> = ({ children
   return <>{children}</>
 }
 
-function ChatWindow({ 
-  groupId, 
-  discussionId, 
+function ChatWindow({
+  groupId,
+  discussionId,
   isTimeUp,
   messages,
   loading,
+  isChannelReady = true,
   scrollAreaRef,
   user,
   currentPointIndex
@@ -70,12 +72,20 @@ function ChatWindow({
     handleSendMessage(newMessage)
   }
 
+  const handleConsentAndClose = async (consented: boolean) => {
+    await handleConsent(consented)
+    setShowConsentModal(false)
+  }
+
   if (!user) return null
 
   return (
-    <Card className="w-full h-[90vh] flex flex-col">
+    <Card className="w-full h-full flex flex-col">
       <CardHeader className="flex-shrink-0">
-        <CardTitle className="text-2xl text-center">Group Chat</CardTitle>
+        <CardTitle className="text-2xl text-center flex items-center justify-center gap-2">
+          Group Chat
+          <InfoTooltip text="Everything said or typed here (audio and text) is recorded and analyzed for this research study, per the consent you agreed to. Your name is anonymized in any stored data." />
+        </CardTitle>
         <Separator/>
       </CardHeader>
 
@@ -100,9 +110,9 @@ function ChatWindow({
                       <div className={`flex-shrink-0 ${isGrouped ? 'invisible' : ''} mt-6`}>
                         <Avatar className="h-8 w-8">
                           <AvatarImage src={message.username}/>
-                          <AvatarFallback className="text-xs">{message.username[0]}</AvatarFallback>
+                          <AvatarFallback className="text-xs">{message.username?.[0] ?? '?'}</AvatarFallback>
                         </Avatar>
-                      </div>  
+                      </div>
                     )}
                     <div className={`flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'} max-w-[65%]`}>
                       {!isGrouped && (
@@ -141,7 +151,7 @@ function ChatWindow({
                       <div className={`flex-shrink-0 ${isGrouped ? 'invisible' : ''} mt-6`}>  
                         <Avatar className="h-8 w-8">
                           <AvatarImage src={message.username} />
-                          <AvatarFallback className="text-xs">{message.username[0]}</AvatarFallback>
+                          <AvatarFallback className="text-xs">{message.username?.[0] ?? '?'}</AvatarFallback>
                         </Avatar>
                       </div>
                     )}
@@ -170,14 +180,20 @@ function ChatWindow({
               )}
               <form
                 onSubmit={handleFormSubmit}
-                className="flex w-full items-center space-x-2" 
+                className="flex w-full items-center space-x-2"
               >
                 <Input
-                  placeholder="Type your message..."
+                  placeholder={
+                    isTimeUp
+                      ? "Time's up - discussion has ended"
+                      : !isChannelReady
+                        ? "Connecting..."
+                        : "Type your message..."
+                  }
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
-                  className={`flex-1 ${!hasConsented ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  disabled={!hasConsented}
+                  className={`flex-1 ${!hasConsented || isTimeUp || !isChannelReady ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  disabled={!hasConsented || isTimeUp || !isChannelReady}
                 />
                 {user && discussionId && (
                   <DeepgramContextProvider>
@@ -186,26 +202,26 @@ function ChatWindow({
                         onMessageSubmit={handleSendMessage}
                         userId={user.id}
                         discussionId={discussionId}
-                        disabled={!hasConsented}
-                        isTimeUp={isTimeUp} 
+                        disabled={!hasConsented || isTimeUp || !isChannelReady}
+                        isTimeUp={isTimeUp}
                       />
                     </DeepgramInitializer>
                   </DeepgramContextProvider>
                 )}
 
-                <Button  
+                <Button
                   type="submit"
-                  disabled={!hasConsented}
-                  className={!hasConsented ? "opacity-50 cursor-not-allowed" : ""}
+                  disabled={!hasConsented || isTimeUp || !isChannelReady}
+                  className={!hasConsented || isTimeUp || !isChannelReady ? "opacity-50 cursor-not-allowed" : ""}
                 >
                   Send
                 </Button>
               </form>
 
-              <ConsentModal 
+              <ConsentModal
                 isOpen={showConsentModal}
                 onClose={() => setShowConsentModal(false)}
-                onConsent={handleConsent}
+                onConsent={handleConsentAndClose}
                 isProcessing={isProcessingConsent}
               />
             </div>

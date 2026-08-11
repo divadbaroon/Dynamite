@@ -72,9 +72,14 @@ export function ReviewDialog({
 
   return (
     <>
-      <Dialog 
-        open={isOpen} 
+      <Dialog
+        open={isOpen}
         onOpenChange={(open) => {
+          // Before time's up, this is a review-in-progress dialog the student
+          // can freely dismiss. After time's up, don't let escape/backdrop
+          // silently reopen the discussion - closing must go through the
+          // explicit Submit or Close buttons below so it's an intentional
+          // "I'm done" action either way, not an accidental dismissal.
           if (!isTimeUp) {
             setIsOpen(open);
           }
@@ -190,12 +195,21 @@ export function ReviewDialog({
             </div>
           </ScrollArea>
           <DialogFooter className="gap-2 mt-6">
-            {!isTimeUp && (
+            {!isTimeUp ? (
               <Button variant="outline" onClick={() => setIsOpen(false)}>
                 Cancel
               </Button>
+            ) : (
+              // Once time's up, students must not be stuck behind this dialog
+              // forever if Submit fails or they just want out - Close lets them
+              // leave without submitting. The chat/audio inputs are already
+              // disabled once isTimeUp is true (see ChatWindow), so closing here
+              // doesn't reopen any way to enter more data either way.
+              <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isSubmitting}>
+                Close
+              </Button>
             )}
-            <Button 
+            <Button
               onClick={handleSubmitClick}
               className={`px-8 ${isSubmitted ? 'bg-green-500 hover:bg-green-600' : ''}`}
               disabled={isSubmitting || isSubmitted}

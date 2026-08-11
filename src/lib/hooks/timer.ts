@@ -9,20 +9,21 @@ export function useTimer({ discussion, mode, isRunning, onTimeUp }: UseTimerProp
 
   // Initial timer setup based on launch time
   useEffect(() => {
+    const totalSeconds = discussion?.time_left ?? 600
     if (!discussion?.has_launched) {
-      setTimeLeft(600)
+      setTimeLeft(totalSeconds)
       return
     }
-    
+
     const launchTime = new Date(discussion.has_launched).getTime()
     const currentTime = Date.now()
     const elapsedSeconds = Math.floor((currentTime - launchTime) / 1000)
-    const remainingTime = Math.max(0, 600 - elapsedSeconds)
-    
+    const remainingTime = Math.max(0, totalSeconds - elapsedSeconds)
+
     setTimeLeft(remainingTime)
     lastSyncTime.current = currentTime
     localOffset.current = 0
-  }, [discussion?.has_launched])
+  }, [discussion?.has_launched, discussion?.time_left])
 
   // Timer sync and countdown
   useEffect(() => {
@@ -30,11 +31,12 @@ export function useTimer({ discussion, mode, isRunning, onTimeUp }: UseTimerProp
 
     const syncTimeWithServer = () => {
       if (!discussion.has_launched) return
-    
+
+      const totalSeconds = discussion?.time_left ?? 600
       const launchedAt = new Date(discussion.has_launched).getTime()
       const currentTime = Date.now()
       const elapsedSeconds = Math.floor((currentTime - launchedAt) / 1000)
-      const serverRemainingTime = Math.max(0, 600 - elapsedSeconds)
+      const serverRemainingTime = Math.max(0, totalSeconds - elapsedSeconds)
       
       // Calculate local time drift
       const localElapsed = Math.floor((currentTime - lastSyncTime.current) / 1000)
@@ -88,7 +90,7 @@ export function useTimer({ discussion, mode, isRunning, onTimeUp }: UseTimerProp
       clearInterval(syncInterval)
       clearInterval(countdownInterval)
     }
-  }, [discussion?.has_launched, isRunning, mode, timeLeft, onTimeUp])
+  }, [discussion?.has_launched, discussion?.time_left, isRunning, mode, timeLeft, onTimeUp])
 
   // Handle time up side effect
   useEffect(() => {

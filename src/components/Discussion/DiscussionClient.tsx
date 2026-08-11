@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react'
 import ChatWindow from '@/components/Discussion/chat-window/ChatWindow'
 import DiscussionGuide from '@/components/Discussion/discussion-guide/DiscussionGuide'
+import StudentViewInfoBanner from '@/components/Discussion/StudentViewInfoBanner'
 import { useDiscussion } from '@/lib/hooks/useDiscussion'
 import { useSharedAnswers } from '@/lib/hooks/sharedAnswers'
 import { useGroupMessages } from '@/lib/hooks/groupMessages'
@@ -32,7 +33,7 @@ export default function DiscussionClient({ discussionId, groupId }: DiscussionCl
     const scrollAreaRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
 
     // Hook for managing real-time messages
-    const { messages, loading: messagesLoading } = useGroupMessages(groupId, user, scrollAreaRef)
+    const { messages, loading: messagesLoading, isSubscribed } = useGroupMessages(groupId, user, scrollAreaRef)
 
     // Hook for managing real-time shared answers 
     const { sharedAnswers } = useSharedAnswers(discussionId, groupId)
@@ -106,14 +107,18 @@ export default function DiscussionClient({ discussionId, groupId }: DiscussionCl
     }
 
     return (
-        <div className="flex h-[calc(100vh-64px)]">
+        <div className="flex flex-col h-[calc(100vh-64px)]">
+            <StudentViewInfoBanner discussionId={discussionId} groupId={groupId} />
+
+            <div className="flex flex-1 overflow-hidden">
 
             {/* Discussion Guide Panel */}
             <div className="flex-1 p-4 overflow-hidden">
-                <DiscussionGuide 
-                    mode="discussion" 
-                    discussion={discussion} 
+                <DiscussionGuide
+                    mode="discussion"
+                    discussion={discussion}
                     groupId={groupId}
+                    userId={user?.id}
                     sharedAnswers={sharedAnswers}
                     currentPointIndex={currentPointIndex}
                     isRunning={isRunning}
@@ -140,16 +145,18 @@ export default function DiscussionClient({ discussionId, groupId }: DiscussionCl
 
             {/* Chat Window Panel */}
             <div className="flex-1 p-4 overflow-hidden">
-                <ChatWindow 
-                    groupId={groupId} 
+                <ChatWindow
+                    groupId={groupId}
                     discussionId={discussionId}
                     messages={messages}
                     isTimeUp={isTimeUp}
                     loading={messagesLoading}
+                    isChannelReady={isSubscribed}
                     scrollAreaRef={scrollAreaRef}
-                    user={user} 
+                    user={user}
                     currentPointIndex={currentPointIndex}
                 />
+            </div>
             </div>
         </div>
     )
