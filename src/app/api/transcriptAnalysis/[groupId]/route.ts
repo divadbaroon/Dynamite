@@ -5,7 +5,6 @@ import { formatTranscript } from '@/utils/transcriptAnalysis'
 import { analyzeWithGPT } from '@/lib/actions/openai'
 import { verifyBulletPoints } from '@/lib/actions/verifyBulletPoints'
 import { updateAnalysisAnswers } from '@/lib/actions/discussion'
-import { updateCommonAnalysis } from '@/lib/actions/analysis'
 
 export async function POST(
   request: Request,
@@ -133,17 +132,9 @@ export async function POST(
           verifiedPoints
         )
         console.log('Saved verified points to database')
-        
-        // Update common analysis for each verified point
-        await kv.set(statusKey, 'Updating common group answers...')
-        for (const point of verifiedPoints) {
-          await updateCommonAnalysis(
-            sessionId,
-            'group_answer',
-            point,
-          )
-        }
-        console.log('Updated common analysis for group answers')
+
+        // Instructor-facing analytics are derived from Chroma vectors by
+        // /api/analytics/[sessionId]; nothing to aggregate here anymore.
       } else {
         console.log('No points passed verification')
       }

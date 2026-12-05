@@ -61,7 +61,7 @@ export function InstructorDashboardWrapper({ sessionId }: { sessionId: string })
     setCurrentTimeDisplay(formatTime(currentTimeInSeconds));
   }, [timeFilter, discussionDuration]);
 
-  // This function will be called by useDiscussionData to update the time remaining
+  // This function is called by the dashboard when the session launches
   const updateTimeRemaining = useCallback((discussion: any) => {
     if (!discussion?.has_launched) {
       return;
@@ -116,7 +116,7 @@ export function InstructorDashboardWrapper({ sessionId }: { sessionId: string })
     return () => clearInterval(intervalId);
   }, [discussionStartTime]);
   
-  // Make updateTimeRemaining available on window for useDiscussionData to call
+  // Make updateTimeRemaining available on window as a fallback
   useEffect(() => {
     // @ts-ignore - Adding custom property to window
     window.updateTimeRemaining = updateTimeRemaining;

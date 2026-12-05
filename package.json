@@ -6,7 +6,11 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "chroma:up": "docker compose up -d chroma",
+    "chroma:down": "docker compose down",
+    "chroma:logs": "docker compose logs -f chroma",
+    "chroma:serve": "chroma run --path ./.chroma"
   },
   "dependencies": {
     "@deepgram/sdk": "^3.9.0",
@@ -29,6 +33,7 @@
     "@supabase/supabase-js": "^2.47.10",
     "@vercel/kv": "^3.0.0",
     "audio-effects": "^1.2.4",
+    "chromadb": "^3.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dub": "^0.46.18",

@@ -1,0 +1,14 @@
+services:
+  chroma:
+    # Local Chroma server for the Discussion Monitor.
+    # The dashboard connects to http://localhost:8000 (CHROMA_URL).
+    image: chromadb/chroma:latest
+    container_name: dynamite-chroma
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    # Persist the index between restarts (gitignored, see .gitignore).
+    volumes:
+      - ./.chroma:/data
+    environment:
+      ANONYMIZED_TELEMETRY: "FALSE"
