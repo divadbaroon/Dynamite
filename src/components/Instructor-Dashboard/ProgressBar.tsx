@@ -1,5 +1,6 @@
 "use client";
 
+import { serverNow } from '@/lib/time/serverClock';
 import React, { useEffect, useRef, useState } from 'react';
 import { SkipBack, SkipForward, Play, Pause } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export function TimeProgressBar({
     if (!discussionStartTime) return;
     
     const updateMaxAllowedProgress = () => {
-      const now = Date.now();
+      const now = serverNow();
       const launchTime = discussionStartTime.getTime();
       const elapsedSeconds = Math.floor((now - launchTime) / 1000);
       const elapsedPercentage = Math.min(100, (elapsedSeconds / totalDurationInSeconds) * 100);

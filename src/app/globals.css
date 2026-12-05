@@ -84,3 +84,24 @@ body {
 
 
 
+
+/* ---------------------------------------------------------------------------
+ * Student-side surface (waiting room, live discussion, group join).
+ * Scoped to .student-ui so the instructor dashboard keeps its own look.
+ * ------------------------------------------------------------------------- */
+@layer components {
+  .student-ui {
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    background:
+      radial-gradient(1200px 400px at 10% -10%, rgb(99 102 241 / 0.08), transparent 60%),
+      radial-gradient(900px 300px at 100% 0%, rgb(14 165 233 / 0.06), transparent 60%),
+      rgb(248 250 252);
+  }
+  .student-ui .tabular {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .student-panel {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.08)];
+  }
+}

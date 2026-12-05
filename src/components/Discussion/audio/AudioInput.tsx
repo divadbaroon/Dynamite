@@ -343,22 +343,34 @@ const AudioInput: React.FC<AudioInputProps> = ({
     };
   }, []);
 
+  const isListening = connectionState === SOCKET_STATES.open;
+
   return (
     <Button
       type="button"
       onClick={handleMicClick}
-      variant={connectionState === SOCKET_STATES.open ? "destructive" : "secondary"}
-      size="icon"
-      className={`flex-shrink-0 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+      variant="ghost"
+      aria-pressed={isListening}
+      aria-label={isListening ? 'Turn microphone off' : 'Turn microphone on'}
+      title={isListening ? 'Mic is on - click to mute' : 'Click to start talking'}
+      className={`relative h-9 flex-shrink-0 gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
+        isListening
+          ? 'bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+      } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
       disabled={disabled || isProcessing}
     >
       {isProcessing ? (
         <Loader2 className="h-4 w-4 animate-spin" />
-      ) : connectionState === SOCKET_STATES.open ? (
-        <MicOff className="h-4 w-4" />
+      ) : isListening ? (
+        <span className="relative flex h-4 w-4 items-center justify-center">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-40" />
+          <Mic className="relative h-4 w-4" />
+        </span>
       ) : (
-        <Mic className="h-4 w-4" />
+        <MicOff className="h-4 w-4" />
       )}
+      <span className="hidden sm:inline">{isListening ? 'Listening' : 'Mic off'}</span>
     </Button>
   );
 };

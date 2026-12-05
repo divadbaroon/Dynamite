@@ -1,5 +1,6 @@
 "use client";
 
+import { serverNow } from '@/lib/time/serverClock';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import InstructorDashboard from './InstructorDashboard';
 import { TimeProgressBar } from './ProgressBar';
@@ -67,7 +68,7 @@ export function InstructorDashboardWrapper({ sessionId }: { sessionId: string })
       return;
     }
     
-    const now = Date.now();
+    const now = serverNow();
     
     // Throttle updates to prevent rapid fire updates
     // Only update if more than 500ms has passed since last update
@@ -100,7 +101,7 @@ export function InstructorDashboardWrapper({ sessionId }: { sessionId: string })
     
     const intervalId = setInterval(() => {
       const launchTime = discussionStartTime.getTime();
-      const currentTime = Date.now();
+      const currentTime = serverNow();
       const elapsedSeconds = Math.floor((currentTime - launchTime) / 1000);
       const remainingTime = Math.max(0, 600 - elapsedSeconds);
       

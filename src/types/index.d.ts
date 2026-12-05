@@ -25,12 +25,12 @@ export type DiscussionPoint = {
 }
 
 export interface PointTimerDisplayProps {
-  discussion: Discussion
-  discussionPoint: DiscussionPoint;
+  /** Seconds left on this point, from the shared session clock. */
+  remaining: number;
+  /** Full length of this point in seconds. */
+  duration: number;
   currentPointIndex: number;
   totalPoints: number;
-  isRunning: boolean;
-  onTimeUp?: () => Promise<void>;
 }
 
 export interface DiscussionProps {
@@ -126,11 +126,11 @@ export interface DiscussionGuideProps {
   sharedAnswers: SharedAnswers
   currentPointIndex: number
   isRunning: boolean
-  openItem: string
   loading?: boolean
   isTimeUp: boolean
-  setCurrentPointIndex: (index: number) => void;
-  setIsTimeUp: (value: boolean) => void;
+  /** Seconds left on the current point (shared session clock). */
+  pointRemaining: number
+  pointDuration: number
 }
 
 export interface EditingPoint {
@@ -228,8 +228,8 @@ export interface DiscussionPointsProps {
   discussion: Discussion;
   mode: string;
   currentPointIndex: number;
-  setCurrentPointIndex: (index: number) => void;
-  openItem: string | undefined;
+  pointRemaining: number;
+  pointDuration: number;
   sharedAnswers: SharedAnswers;
   editingPoint: { index: number; bulletIndex: number; } | null;
   setEditingPoint: (point: { index: number; bulletIndex: number; } | null) => void;
@@ -291,13 +291,6 @@ export interface UseSessionSubscriptionProps {
   setIsRunning: (isRunning: boolean) => void
   setCurrentPointIndex: (index: number) => void
   setOpenItem: (item: string) => void
-}
-
-export interface UseTimerProps {
-  discussion: Discussion | null 
-  mode: string
-  isRunning: boolean
-  onTimeUp?: () => void
 }
 
 export interface EditingPoint {

@@ -120,15 +120,33 @@ export async function updateDiscussionStatus(discussionId: string, status: 'draf
   const supabase = await createClient()
   
   try {
-    const { data: discussion, error } = await supabase
+    const { error } = await supabase
       .from('sessions')
       .update({ status })
       .eq('id', discussionId)
-      .select()
-      .single()
 
     if (error) throw error
-    
+
+    // The instructor clicking "Launch" is the moment the session clock
+    // starts. Stamp has_launched here, with the server's clock, so every
+    // student computes their countdown from the same instant (they correct
+    // for their own device clock via /api/time). Previously this was set by
+    // whichever student's waiting room noticed the launch first.
+    if (status === 'active') {
+      const { error: launchError } = await updateHasLaunched(discussionId)
+      if (launchError) throw launchError
+      const { error: pointsError } = await updateDiscussionPointTimestamps(discussionId)
+      if (pointsError) console.log('Error updating point timestamps:', pointsError)
+    }
+
+    const { data: discussion, error: fetchError } = await supabase
+      .from('sessions')
+      .select('*')
+      .eq('id', discussionId)
+      .single()
+
+    if (fetchError) throw fetchError
+
     return { discussion, error: null }
   } catch (error) {
     console.log('Error updating discussion status:', error)

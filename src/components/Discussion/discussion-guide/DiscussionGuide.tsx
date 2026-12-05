@@ -1,22 +1,22 @@
 "use client"
 
-import { useCallback, useMemo, memo } from "react"
+import { useMemo } from "react"
 import type { FC } from 'react'
-import { Timer } from "./components/Timer"
 import { ReviewDialog } from "./components/ReviewDialog"
 import { DiscussionPoints } from "./components/DiscussionPoints"
 import { HeaderContent } from "./components/HeaderContent"
-import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { CARD_HEIGHTS } from './components/constants'
 import { Header } from './components/Header'
 import { FooterContent } from './components/FooterContent'
 
-import { useTimer } from "@/lib/hooks/timer"
 import { useAnswerManagement } from "@/lib/hooks/useAnswerManagement"
 import { useReviewDialog } from "@/lib/hooks/useReviewDialog"
 import { DiscussionGuideProps } from "@/types"
 
+// Left panel of the live discussion: task/scenario context, the discussion
+// point schedule with auto-generated key points, and review/submit.
+// All timing comes in as props from the shared session clock - this
+// component never keeps its own countdown.
 const DiscussionGuide: FC<DiscussionGuideProps> = ({
   discussion,
   mode,
@@ -25,28 +25,10 @@ const DiscussionGuide: FC<DiscussionGuideProps> = ({
   sharedAnswers,
   currentPointIndex,
   isRunning,
-  openItem,
   isTimeUp,
-  setCurrentPointIndex,
-  setIsTimeUp
+  pointRemaining,
+  pointDuration
 }) => {
-  const handleTimeUp = useCallback(() => {
-    requestAnimationFrame(() => {
-      setIsTimeUp(true);
-    });
-  }, [setIsTimeUp]);
-
-  const { 
-    timeLeft, 
-    setTimeLeft, 
-    formatTime 
-  } = useTimer({ 
-    discussion, 
-    mode, 
-    isRunning,
-    onTimeUp: handleTimeUp
-  });
-
   const {
     editingPoint,
     editedContent,
@@ -72,8 +54,8 @@ const DiscussionGuide: FC<DiscussionGuideProps> = ({
       discussion,
       mode,
       currentPointIndex,
-      setCurrentPointIndex,
-      openItem,
+      pointRemaining,
+      pointDuration,
       sharedAnswers,
       editingPoint,
       setEditingPoint,
@@ -88,8 +70,8 @@ const DiscussionGuide: FC<DiscussionGuideProps> = ({
     discussion,
     mode,
     currentPointIndex,
-    setCurrentPointIndex,
-    openItem,
+    pointRemaining,
+    pointDuration,
     sharedAnswers,
     editingPoint,
     setEditingPoint,
@@ -99,25 +81,6 @@ const DiscussionGuide: FC<DiscussionGuideProps> = ({
     handleDelete,
     handleUndo,
     isRunning
-  ]);
-
-  const timerProps = useMemo(() => 
-    discussion ? {
-      timeLeft,
-      setTimeLeft,
-      isRunning,
-      mode,
-      isSubmitted: false,
-      onTimeUp: handleTimeUp,
-      discussionId: discussion.id
-    } : null
-  , [
-    discussion,
-    timeLeft,
-    setTimeLeft,
-    isRunning,
-    mode,
-    handleTimeUp
   ]);
 
   const reviewDialogProps = useMemo(() =>
@@ -163,40 +126,33 @@ const DiscussionGuide: FC<DiscussionGuideProps> = ({
 
   if (!discussion) return null;
   if (!groupId) return <div>Missing group ID</div>;
-  if (!discussionPointsProps || !timerProps) return null;
-
-  const cardHeight = CARD_HEIGHTS[mode as keyof typeof CARD_HEIGHTS] || CARD_HEIGHTS['waiting-room'];
+  if (!discussionPointsProps) return null;
 
   return (
-    <Card className={`w-full ${cardHeight} flex flex-col`}>
+    <section className="student-panel flex h-full flex-col overflow-hidden">
       <Header />
 
-      <CardContent className="flex-grow overflow-hidden p-0">
-        <ScrollArea className="h-full px-4">
-          <HeaderContent 
-            task={discussion.task}
-            scenario={discussion.scenario}
-          />
-          <DiscussionPoints {...discussionPointsProps} />
+      <div className="min-h-0 flex-1">
+        <ScrollArea className="h-full">
+          <div className="space-y-6 px-4 pb-6 pt-1 sm:px-5">
+            <HeaderContent 
+              task={discussion.task}
+              scenario={discussion.scenario}
+              collapsible={mode === 'discussion'}
+            />
+            <DiscussionPoints {...discussionPointsProps} />
+          </div>
         </ScrollArea>
-      </CardContent>
+      </div>
 
       {mode === 'discussion' && (
-        <CardFooter className="flex-shrink-0 border-t pt-4">
-          <FooterContent 
-            timeLeft={timeLeft}
-            formatTime={formatTime}
-            handleReview={handleReview}
-          />
-        </CardFooter>
+        <FooterContent isTimeUp={isTimeUp} handleReview={handleReview} />
       )}
-
-      <Timer {...timerProps} />
 
       {isReviewOpen && discussion.author && reviewDialogProps && (
         <ReviewDialog {...reviewDialogProps} />
       )}
-    </Card>
+    </section>
   );
 };
 
